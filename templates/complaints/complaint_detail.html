@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Complaint Details - Student Voice{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 my-4">
+        <div class="card glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="badge bg-secondary">Pending View</span>
+                <span class="text-muted small">ID: {{ pk }}</span>
+            </div>
+            
+            <h2 class="fw-bold mb-3">Complaint Detail Placeholder</h2>
+            <p class="text-muted mb-4">This view is currently under development. Detailed metadata of complaint #{{ pk }} will be rendered here.</p>
+            
+            <div class="border-top pt-3">
+                <a href="{% url 'complaint_list' %}" class="btn btn-outline-primary px-3 rounded-pill">Back to List</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
