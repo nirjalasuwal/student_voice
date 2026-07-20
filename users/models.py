@@ -23,7 +23,8 @@ class Student(models.Model):
     )
     college_email = models.EmailField(max_length=150, unique=True)
     full_name = models.CharField(max_length=150)
-    
+    password_hash = models.CharField(max_length=255, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "students"

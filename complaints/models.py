@@ -1,5 +1,7 @@
 from django.db import models
+from django.core.validators import MaxLengthValidator
 import uuid
+import datetime
 
 
 class Complaint(models.Model):
@@ -16,9 +18,30 @@ class Complaint(models.Model):
         ("high", "High"),
     ]
 
+    BUILDING_CHOICES = [
+        ('Administrative Block', 'Administrative Block'),
+        ('Computer Engineering Block', 'Computer Engineering Block'),
+        ('Civil Block', 'Civil Block'),
+        ('Mechanical Block', 'Mechanical Block'),
+        ('Electronics Block', 'Electronics Block'),
+        ('Library', 'Library'),
+        ('Hostel', 'Hostel'),
+        ('Cafeteria', 'Cafeteria'),
+        ('Playground', 'Playground'),
+        ('Parking Area', 'Parking Area'),
+        ('Other', 'Other'),
+    ]
+
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
+        editable=False
+    )
+    tracking_id = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True,
         editable=False
     )
     student = models.ForeignKey(
@@ -36,10 +59,11 @@ class Complaint(models.Model):
         on_delete=models.RESTRICT,
         db_column="department_id"
     )
-    title = models.CharField(max_length=200)
-    description = models.TextField()
-    image_url = models.CharField(
-        max_length=255,
+    title = models.CharField(max_length=200, validators=[MaxLengthValidator(100)])
+    description = models.TextField(validators=[MaxLengthValidator(1000)])
+    image = models.ImageField(
+        db_column='image_url',
+        upload_to='complaints/',
         null=True,
         blank=True
     )
@@ -53,14 +77,54 @@ class Complaint(models.Model):
         choices=PRIORITY_CHOICES,
         default="medium"
     )
+    location = models.CharField(
+        max_length=100,
+        choices=BUILDING_CHOICES,
+        default='Other'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "complaints"
 
+    @property
+    def complaint_id(self):
+        return self.tracking_id
+
+    @property
+    def submitted_at(self):
+        return self.created_at
+
+    @property
+    def remarks(self):
+        latest = StatusHistory.objects.filter(complaint=self).order_by('-updated_at').first()
+        return latest.remarks if latest else None
+
+    def save(self, *args, **kwargs):
+        if not self.tracking_id:
+            current_year = datetime.datetime.now().year
+            year_prefix = f"CMP-{current_year}-"
+            
+            last_complaint = Complaint.objects.filter(
+                tracking_id__startswith=year_prefix
+            ).order_by('tracking_id').last()
+            
+            if last_complaint:
+                try:
+                    last_seq = int(last_complaint.tracking_id.split('-')[-1])
+                    new_seq = last_seq + 1
+                except (ValueError, IndexError):
+                    new_seq = 1
+            else:
+                new_seq = 1
+                
+            self.tracking_id = f"CMP-{current_year}-{new_seq:04d}"
+            
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.title} ({self.get_status_display()})"
+        return f"{self.tracking_id} - {self.title}"
 
 
 class StatusHistory(models.Model):
